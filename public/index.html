@@ -1,0 +1,317 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Braille Sender</title>
+  <style>
+    body {
+      font-family: 'Lato', sans-serif;
+      padding: 40px 20px;
+      max-width: 1000px;
+      margin: auto;
+      min-height: 100vh;
+      box-sizing: border-box;
+      color: var(--fg);
+      transition: color 0.3s;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: -20px;
+      left: -20px;
+      right: -20px;
+      bottom: -20px;
+      z-index: -1;
+      background-image: url('bg_image.jpeg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      filter: blur(15px); 
+      transform: scale(1.05); 
+    }
+
+    .app-container {
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 30px;
+      border-radius: 24px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    h2 {
+      text-align: center;
+      margin-top: 0;
+      margin-bottom: 25px;
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 160px;
+      font-size: 24px;
+      padding: 16px;
+      box-sizing: border-box;
+      border-radius: 14px;
+      border: 2px solid var(--fg);
+      background: rgba(255, 255, 255, 0.2);
+      color: inherit;
+      resize: none;
+      outline: none;
+      transition: background 0.3s;
+    }
+    .dark textarea {
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-container {
+      text-align: center;
+      margin-top: 15px;
+    }
+
+    button {
+      padding: 14px 28px;
+      font-size: 20px;
+      margin: 10px 10px 0 0;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-weight: 600;
+      box-shadow: 0 4px 12px var(--btn-shadow);
+      transition: background 0.3s, transform 0.1s, box-shadow 0.3s;
+    }
+    button:hover {
+      background: var(--btn-bg-hover);
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+
+    #status {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 24px;
+      min-height: 28px;
+      font-weight: 600;
+    }
+    
+
+    #brailleGrid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 30px;
+      margin-top: 40px;
+      justify-content: center;
+    }
+    
+
+    .braille-cell {
+      display: grid;
+      grid-template-columns: repeat(2, 40px);
+      grid-template-rows: repeat(3, 40px);
+      grid-auto-flow: column; 
+      gap: 12px;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.3);
+      padding: 18px;
+      border-radius: 16px;
+      border: 2px solid var(--fg);
+      transition: background 0.3s;
+    }
+    .dark .braille-cell {
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .dot {
+      width: 40px; 
+      height: 40px; 
+      border-radius: 50%;
+      border: 2px solid var(--fg);
+      background: transparent;
+      transition: background 0.2s, transform 0.2s, border-color 0.2s;
+    }
+
+    .raised {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      transform: scale(1.08);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+
+    @media (max-width: 600px) {
+      body {
+        padding: 15px 10px;
+      }
+      .app-container {
+        padding: 15px;
+      }
+      #brailleGrid {
+        grid-template-columns: repeat(2, 1fr); 
+        gap: 15px;
+      }
+      .braille-cell {
+        grid-template-columns: repeat(2, 30px);
+        grid-template-rows: repeat(3, 30px);
+        gap: 8px;
+        padding: 12px;
+      }
+      .dot {
+        width: 30px;
+        height: 30px;
+      }
+    }
+
+
+    :root {
+      --fg: #1e293b;
+      --card-bg: rgba(255, 255, 255, 0.5);
+      --border-color: rgba(255, 255, 255, 0.5);
+      --btn-bg: #0284c7;
+      --btn-fg: white;
+      --btn-bg-hover: #0369a1;
+      --btn-shadow: rgba(2, 132, 199, 0.3);
+      --accent: #0284c7;
+      --accent-glow: rgba(2, 132, 199, 0.5);
+    }
+    .dark {
+      --fg: #f8fafc;
+      --card-bg: rgba(15, 23, 42, 0.6);
+      --border-color: rgba(255, 255, 255, 0.15);
+      --btn-bg: #38bdf8;
+      --btn-fg: #0f172a;
+      --btn-bg-hover: #7dd3fc;
+      --btn-shadow: rgba(56, 189, 248, 0.2);
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.6);
+    }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+  <h2>Braille Text Sender</h2>
+  <textarea id="txt" placeholder="Type here...">hello</textarea>
+  <div class="btn-container">
+    <button id="sendBtn">Send</button>
+    <button id="modeBtn">Toggle Theme</button>
+  </div>
+  <p id="status"></p>
+
+  <div id="brailleGrid">
+    <div class="braille-cell" id="cell-0">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="braille-cell" id="cell-1">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="braille-cell" id="cell-2">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="braille-cell" id="cell-3">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="braille-cell" id="cell-4">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="braille-cell" id="cell-5">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="braille-cell" id="cell-6">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="braille-cell" id="cell-7">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Firebase config
+  var firebaseConfig = {
+    apiKey: "AIzaSyBK0naZeMOyeUQmdG9Ouj_arwttNi_z2pQ",
+    authDomain: "braille-display-b87be.firebaseapp.com",
+    databaseURL: "https://braille-display-b87be-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "braille-display-b87be",
+    storageBucket: "braille-display-b87be.firebasestorage.app",
+    messagingSenderId: "137164291901",
+    appId: "1:137164291901:web:196bee92d49c74628b0f54"
+  };
+  firebase.initializeApp(firebaseConfig);
+  var db = firebase.database();
+
+  const brailleAlphabet = {
+    a: [1,0,0,0,0,0], b: [1,1,0,0,0,0], c: [1,0,0,1,0,0], d: [1,0,0,1,1,0],
+    e: [1,0,0,0,1,0], f: [1,1,0,1,0,0], g: [1,1,0,1,1,0], h: [1,1,0,0,1,0],
+    i: [0,1,0,1,0,0], j: [0,1,0,1,1,0], k: [1,0,1,0,0,0], l: [1,1,1,0,0,0],
+    m: [1,0,1,1,0,0], n: [1,0,1,1,1,0], o: [1,0,1,0,1,0], p: [1,1,1,1,0,0],
+    q: [1,1,1,1,1,0], r: [1,1,1,0,1,0], s: [0,1,1,1,0,0], t: [0,1,1,1,1,0],
+    u: [1,0,1,0,0,1], v: [1,1,1,0,0,1], w: [0,1,0,1,1,1], x: [1,0,1,1,0,1],
+    y: [1,0,1,1,1,1], z: [1,0,1,0,1,1], ' ': [0,0,0,0,0,0]
+  };
+
+  // Track the last successfully sent string
+  let lastSentText = "";
+
+  function updateAllCells(text) {
+    for (let i = 0; i < 8; i++) {
+      const cellElement = document.getElementById(`cell-${i}`);
+      const dots = cellElement.querySelectorAll('.dot');
+      
+      const char = text[i];
+      const dotMap = (char && brailleAlphabet[char.toLowerCase()]) ? brailleAlphabet[char.toLowerCase()] : [0,0,0,0,0,0];
+      
+      dotMap.forEach((val, dotIdx) => {
+        dots[dotIdx].classList.toggle('raised', !!val);
+      });
+    }
+  }
+
+  document.getElementById('sendBtn').addEventListener('click', function() {
+    let currentVal = document.getElementById('txt').value || '';
+    if (!currentVal.trim()) return;
+
+    // Check if the current value matches what we sent last time
+    if (currentVal === lastSentText) {
+      currentVal += ' '; // Safely append another space
+      document.getElementById('txt').value = currentVal; // Update the textarea so it keeps growing
+    }
+
+    db.ref('/brailleText').set(currentVal)
+      .then(() => {
+        // Using underscores in the status bar so you can visually verify the spaces are multiplying!
+        const visibleSpaces = currentVal.replace(/ /g, '_');
+        document.getElementById('status').innerText = "Sent: " + visibleSpaces;
+        
+        updateAllCells(currentVal);
+        lastSentText = currentVal; // Update our history tracker with the new string + extra space
+      })
+      .catch(e => {
+        document.getElementById('status').innerText = "Error: " + e;
+      });
+  });
+
+  document.getElementById('modeBtn').addEventListener('click', () => {
+    document.body.classList.toggle('dark');
+  });
+</script>
+</body>
+</html>
