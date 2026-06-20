@@ -268,8 +268,8 @@
     y: [1,0,1,1,1,1], z: [1,0,1,0,1,1], ' ': [0,0,0,0,0,0]
   };
 
-  // Track the last successfully sent string
   let lastSentText = "";
+  let displayInterval = null; 
 
   function updateAllCells(text) {
     for (let i = 0; i < 8; i++) {
@@ -285,24 +285,53 @@
     }
   }
 
+  function startBrailleDisplay(text) {
+    // Clear any previous running interval
+    if (displayInterval) {
+      clearInterval(displayInterval);
+    }
+
+    if (text.length <= 8) {
+      updateAllCells(text);
+      return;
+    }
+
+    let startIndex = 0;
+    
+    // Display the initial 8 characters immediately
+    updateAllCells(text.substring(startIndex, startIndex + 8));
+
+    displayInterval = setInterval(() => {
+      startIndex += 8;
+      
+      // If the next shift is beyond the length of the string, stop the timer
+      if (startIndex >= text.length) {
+        clearInterval(displayInterval);
+        document.getElementById('status').innerText += " (Finished)";
+        return; 
+      }
+      
+      const currentChunk = text.substring(startIndex, startIndex + 8);
+      updateAllCells(currentChunk);
+    }, 2000);
+  }
+
   document.getElementById('sendBtn').addEventListener('click', function() {
     let currentVal = document.getElementById('txt').value || '';
     if (!currentVal.trim()) return;
 
-    // Check if the current value matches what we sent last time
     if (currentVal === lastSentText) {
-      currentVal += ' '; // Safely append another space
-      document.getElementById('txt').value = currentVal; // Update the textarea so it keeps growing
+      currentVal += ' '; 
+      document.getElementById('txt').value = currentVal; 
     }
 
     db.ref('/brailleText').set(currentVal)
       .then(() => {
-        // Using underscores in the status bar so you can visually verify the spaces are multiplying!
         const visibleSpaces = currentVal.replace(/ /g, '_');
         document.getElementById('status').innerText = "Sent: " + visibleSpaces;
         
-        updateAllCells(currentVal);
-        lastSentText = currentVal; // Update our history tracker with the new string + extra space
+        startBrailleDisplay(currentVal);
+        lastSentText = currentVal; 
       })
       .catch(e => {
         document.getElementById('status').innerText = "Error: " + e;
